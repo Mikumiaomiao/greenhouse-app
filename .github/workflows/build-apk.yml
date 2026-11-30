@@ -4,18 +4,16 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
-    paths:
-      - 'package.json'
-      - 'capacitor.config.json'
-      - 'www/**'
-      - '.github/workflows/build-apk.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      CI: true
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
@@ -28,8 +26,19 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
+      - name: Accept licenses and install SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Show toolchain versions
+        run: |
+          node -v
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Add Android platform
         run: npx cap add android
@@ -40,11 +49,12 @@ jobs:
       - name: Build debug APK
         run: |
           cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: greenhouse-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: warn
