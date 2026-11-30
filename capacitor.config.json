@@ -1,0 +1,12 @@
+{
+  "appId": "com.example.greenhouse",
+  "appName": "智慧大棚",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
